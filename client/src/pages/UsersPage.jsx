@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router';
 import { apiRequest } from '../lib/api.js';
-import { formatDate, formatRole } from '../lib/format.js';
 import AddUserForm from '../components/users/AddUserForm.jsx';
+import UserRow from '../components/users/UserRow.jsx';
 
 // Admin-only page: lists all staff accounts
 export default function UsersPage() {
+  // The logged-in admin, so we can lock their own row
+  const { user: currentUser } = useOutletContext();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -25,6 +28,12 @@ export default function UsersPage() {
     setUsers([newUser, ...users]);
     setShowForm(false);
     setSuccessMessage(`${newUser.name} was added.`);
+  }
+
+  function handleUpdated(updatedUser) {
+    // Replace the changed user in the list; keep every other user as it was.
+    // {...u, ...updatedUser} keeps fields the PATCH response doesn't include (like createdAt)
+    setUsers(users.map((u) => (u.id === updatedUser.id ? { ...u, ...updatedUser } : u)));
   }
 
   return (
@@ -75,29 +84,19 @@ export default function UsersPage() {
                 <th className="px-4 py-3 font-medium">Role</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Created</th>
+                <th className="px-4 py-3">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {users.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-800">{u.name}</td>
-                  <td className="px-4 py-3 text-slate-600">{u.email}</td>
-                  <td className="px-4 py-3">
-                    <span className="rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-700">
-                      {formatRole(u.role)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    {u.isActive ? (
-                      <span className="text-green-700">Active</span>
-                    ) : (
-                      <span className="text-red-600">Disabled</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-slate-500">
-                    {formatDate(u.createdAt)}
-                  </td>
-                </tr>
+                <UserRow
+                  key={u.id}
+                  user={u}
+                  isSelf={u.id === currentUser.id}
+                  onUpdated={handleUpdated}
+                />
               ))}
             </tbody>
           </table>
