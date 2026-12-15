@@ -7,6 +7,7 @@ import {
   validateCreateAppointment,
   validateListQuery,
 } from '../validators/appointment.validator.js';
+import { validateVisitNote } from '../validators/visitNote.validator.js';
 
 const router = Router();
 
@@ -136,6 +137,67 @@ router.patch('/:id/status', async (req, res) => {
 
   const updated = await prisma.appointment.findUnique({ where: { id }, include: appointmentInclude });
   res.json({ appointment: updated });
+});
+
+// ---------- Visit notes: what the doctor wrote about one visit ----------
+
+// Finds the appointment for a note request, or sends the error and returns null.
+// A doctor only "finds" their own appointments: others get 404, so ids can't be used to peek.
+async function findAppointmentForNote(req, res) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    res.status(400).json({ error: 'Appointment id must be a positive whole number' });
+    return null;
+  }
+
+  const appointment = await prisma.appointment.findUnique({
+    where: { id },
+    select: { id: true, doctorId: true, status: true },
+  });
+  if (!appointment || (req.user.role === 'DOCTOR' && appointment.doctorId !== req.user.id)) {
+    res.status(404).json({ error: 'Appointment not found' });
+    return null;
+  }
+  return appointment;
+}
+
+// GET /api/appointments/12/note  -> { note } (note is null if nothing is written yet)
+// Medical notes are private: the visit's own doctor and admins only, not the front desk.
+router.get('/:id/note', requireRole('ADMIN', 'DOCTOR'), async (req, res) => {
+  const appointment = await findAppointmentForNote(req, res);
+  if (!appointment) return;
+
+  const note = await prisma.visitNote.findUnique({ where: { appointmentId: appointment.id } });
+  res.json({ note });
+});
+
+// PUT /api/appointments/12/note   body: { symptoms, diagnosis, advice }
+// Writes the note, or replaces it if one exists. Only the visit's own doctor, and only after the visit.
+// PUT (not POST) because sending the same note twice leaves the same result: one note.
+router.put('/:id/note', requireRole('DOCTOR'), async (req, res) => {
+  const appointment = await findAppointmentForNote(req, res);
+  if (!appointment) return;
+
+  // The rule the database can't enforce (Step 43): notes only for completed visits
+  if (appointment.status === 'CANCELLED') {
+    return res.status(409).json({ error: 'Notes cannot be written for a cancelled appointment' });
+  }
+  if (appointment.status !== 'COMPLETED') {
+    return res.status(409).json({ error: 'Mark the appointment as completed before writing notes' });
+  }
+
+  const { errors, data } = validateVisitNote(req.body);
+  if (errors) {
+    return res.status(400).json({ error: 'Validation failed', details: errors });
+  }
+
+  // Create the note if there is none, otherwise update it: one call for both
+  const note = await prisma.visitNote.upsert({
+    where: { appointmentId: appointment.id },
+    create: { appointmentId: appointment.id, ...data },
+    update: data,
+  });
+  res.json({ note });
 });
 
 export default router;
