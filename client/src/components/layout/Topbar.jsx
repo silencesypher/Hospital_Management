@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { formatRole } from '../../lib/format.js';
 
 export default function Topbar({ user, onLogout }) {
@@ -12,6 +13,12 @@ export default function Topbar({ user, onLogout }) {
           <p className="text-sm font-medium text-slate-800">{user.name}</p>
           <p className="text-xs text-slate-500">{formatRole(user.role)}</p>
         </div>
+        <Link
+          to="/change-password"
+          className="whitespace-nowrap text-sm font-medium text-teal-700 hover:underline"
+        >
+          Change password
+        </Link>
         <button
           type="button"
           onClick={onLogout}

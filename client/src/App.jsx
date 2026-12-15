@@ -4,6 +4,7 @@ import LoginPage from './pages/LoginPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import UsersPage from './pages/UsersPage.jsx';
+import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
 import HealthStatus from './components/HealthStatus.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AppLayout from './components/layout/AppLayout.jsx';
@@ -92,6 +93,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="change-password" element={<ChangePasswordPage />} />
         {/* "*" matches any URL not listed above */}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
