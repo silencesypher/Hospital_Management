@@ -57,5 +57,6 @@ app.use(notFound);
 app.use(errorHandler);
 
 app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+  // Not "localhost": on Render the server is reached through its public address
+  console.log(`Server listening on port ${PORT}`);
 });

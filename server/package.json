@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "db:seed": "node --env-file-if-exists=.env prisma/seed.js",
+    "db:deploy": "prisma migrate deploy",
     "db:status:prod": "node --env-file=.env.production node_modules/prisma/build/index.js migrate status",
     "db:deploy:prod": "node --env-file=.env.production node_modules/prisma/build/index.js migrate deploy",
     "db:seed:prod": "node --env-file=.env.production prisma/seed.js"
