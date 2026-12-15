@@ -1,3 +1,8 @@
 node_modules/
-.env
 dist/
+
+# Files with secrets (passwords, database addresses) never go to GitHub.
+# .env.* also covers .env.production; the .example files are safe templates, so keep them.
+.env
+.env.*
+!.env.example
