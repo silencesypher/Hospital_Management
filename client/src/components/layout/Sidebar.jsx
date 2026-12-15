@@ -20,7 +20,9 @@ export default function Sidebar({ user }) {
           <NavLink
             key={item.to}
             to={item.to}
-            end // only "active" on an exact match, so "/" isn't active on every page
+            // Dashboard ("/") must match exactly, or it would be active on every page.
+            // Other links stay active on their sub-pages: /patients/P-00001 keeps "Patients" lit.
+            end={item.to === '/'}
             // NavLink tells us if its link matches the current URL, so we can highlight it
             className={({ isActive }) =>
               `rounded-lg px-3 py-2 text-sm font-medium ${

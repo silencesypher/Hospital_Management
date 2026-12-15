@@ -27,9 +27,9 @@ function checkDateOfBirth(value) {
   return null;
 }
 
-// Checks the body of "register patient" requests.
+// Checks a full patient form, used both to register and to edit a patient.
 // Returns { errors } or { data } ready to save with Prisma.
-export function validateCreatePatient(body = {}) {
+export function validatePatient(body = {}) {
   const errors = {};
 
   const firstName = text(body.firstName);

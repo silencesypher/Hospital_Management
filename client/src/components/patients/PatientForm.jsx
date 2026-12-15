@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { apiRequest } from '../../lib/api.js';
 import { BLOOD_GROUPS, GENDERS, formatEnum } from '../../lib/format.js';
 import Field, { inputClass } from '../ui/Field.jsx';
 
 // Gender and blood group start empty, so staff must pick one on purpose
-const EMPTY_FORM = {
+export const EMPTY_PATIENT_FORM = {
   firstName: '',
   lastName: '',
   gender: '',
@@ -24,9 +23,32 @@ function todayLocal() {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-// onRegistered(patient) is called after the API saves the patient; onCancel closes the form
-export default function RegisterPatientForm({ onRegistered, onCancel }) {
-  const [form, setForm] = useState(EMPTY_FORM);
+// Turns a patient from the API into form values: null -> "" and the date into "YYYY-MM-DD"
+export function patientToForm(patient) {
+  return {
+    firstName: patient.firstName,
+    lastName: patient.lastName,
+    gender: patient.gender,
+    dateOfBirth: patient.dateOfBirth.slice(0, 10), // "1990-04-12T00:00:00.000Z" -> "1990-04-12"
+    phone: patient.phone,
+    email: patient.email ?? '',
+    address: patient.address ?? '',
+    bloodGroup: patient.bloodGroup ?? '',
+  };
+}
+
+// The same form is used to register a new patient and to edit an existing one.
+// The parent decides what "save" means by passing onSubmit:
+//   onSubmit(form) must call the API and return a promise; if it throws, errors are shown here.
+export default function PatientForm({
+  title,
+  submitLabel,
+  initialValues = EMPTY_PATIENT_FORM,
+  onSubmit,
+  onCancel,
+}) {
+  // initialValues is only used for the FIRST render; after that the form keeps its own state
+  const [form, setForm] = useState(initialValues);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -43,9 +65,8 @@ export default function RegisterPatientForm({ onRegistered, onCancel }) {
     setSaving(true);
 
     try {
-      const data = await apiRequest('/patients', { method: 'POST', body: form });
-      setForm(EMPTY_FORM);
-      onRegistered(data.patient);
+      await onSubmit(form);
+      // No need to clear the form: the parent closes it after a successful save
     } catch (err) {
       if (err.details) setFieldErrors(err.details);
       else setFormError(err.message);
@@ -57,10 +78,8 @@ export default function RegisterPatientForm({ onRegistered, onCancel }) {
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4 rounded-xl bg-white p-6 shadow">
       <div>
-        <h3 className="text-lg font-semibold text-slate-800">Register patient</h3>
-        <p className="text-sm text-slate-500">
-          Fields marked * are required. The patient number is given automatically.
-        </p>
+        <h3 className="text-lg font-semibold text-slate-800">{title}</h3>
+        <p className="text-sm text-slate-500">Fields marked * are required.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -143,7 +162,7 @@ export default function RegisterPatientForm({ onRegistered, onCancel }) {
           disabled={saving}
           className="rounded-lg bg-teal-600 px-4 py-2 font-medium text-white hover:bg-teal-700 disabled:opacity-60"
         >
-          {saving ? 'Saving…' : 'Register patient'}
+          {saving ? 'Saving…' : submitLabel}
         </button>
         <button
           type="button"

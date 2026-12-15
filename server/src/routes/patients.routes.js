@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireRole } from '../middleware/requireRole.js';
-import { validateCreatePatient } from '../validators/patient.validator.js';
+import { validatePatient } from '../validators/patient.validator.js';
 
 const router = Router();
 
@@ -34,9 +34,24 @@ router.get('/', async (req, res) => {
   res.json({ patients });
 });
 
+// GET /api/patients/P-00001  -> one patient, found by their patient number
+// ":patientNo" is a URL parameter: Express puts whatever is in that spot into req.params.patientNo
+router.get('/:patientNo', async (req, res) => {
+  // Accept "p-00001" too, since staff may type the URL by hand
+  const patientNo = req.params.patientNo.toUpperCase();
+
+  // findUnique works here because patientNo is @unique in the schema
+  const patient = await prisma.patient.findUnique({ where: { patientNo } });
+  if (!patient) {
+    return res.status(404).json({ error: 'Patient not found' });
+  }
+
+  res.json({ patient });
+});
+
 // POST /api/patients  -> register a new patient (front desk and admins only)
 router.post('/', requireRole('ADMIN', 'RECEPTIONIST'), async (req, res) => {
-  const { errors, data } = validateCreatePatient(req.body);
+  const { errors, data } = validatePatient(req.body);
   if (errors) {
     return res.status(400).json({ error: 'Validation failed', details: errors });
   }
@@ -44,6 +59,30 @@ router.post('/', requireRole('ADMIN', 'RECEPTIONIST'), async (req, res) => {
   // patientNo is not sent: the database fills it in (next_patient_no())
   const patient = await prisma.patient.create({ data });
   res.status(201).json({ patient });
+});
+
+// PATCH /api/patients/P-00001  -> change a patient's details (front desk and admins only)
+// The edit form always sends every field, so the same validator as "register" is used:
+// one set of rules for a patient, whether new or edited.
+router.patch('/:patientNo', requireRole('ADMIN', 'RECEPTIONIST'), async (req, res) => {
+  const patientNo = req.params.patientNo.toUpperCase();
+
+  const { errors, data } = validatePatient(req.body);
+  if (errors) {
+    return res.status(400).json({ error: 'Validation failed', details: errors });
+  }
+
+  try {
+    // patientNo is not in "data", so it can never be changed
+    const patient = await prisma.patient.update({ where: { patientNo }, data });
+    res.json({ patient });
+  } catch (err) {
+    // P2025: no patient with that number
+    if (err.code === 'P2025') {
+      return res.status(404).json({ error: 'Patient not found' });
+    }
+    throw err;
+  }
 });
 
 export default router;

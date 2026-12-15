@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router';
+import { Link, useOutletContext } from 'react-router';
 import { apiRequest } from '../lib/api.js';
 import { formatAge, formatEnum } from '../lib/format.js';
-import RegisterPatientForm from '../components/patients/RegisterPatientForm.jsx';
-
-// Only these roles may register patients (the API checks this too)
-const REGISTER_ROLES = ['ADMIN', 'RECEPTIONIST'];
+import PatientForm from '../components/patients/PatientForm.jsx';
+import { canManagePatients } from '../lib/permissions.js';
 
 // Every logged-in role can look up patients here
 export default function PatientsPage() {
@@ -15,7 +13,7 @@ export default function PatientsPage() {
   const [error, setError] = useState('');
 
   const { user } = useOutletContext();
-  const canRegister = REGISTER_ROLES.includes(user.role);
+  const canRegister = canManagePatients(user);
   const [showForm, setShowForm] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
@@ -51,6 +49,12 @@ export default function PatientsPage() {
     };
   }, [search]);
 
+  // Called by PatientForm with the typed values; errors thrown here are shown in the form
+  async function registerPatient(form) {
+    const { patient } = await apiRequest('/patients', { method: 'POST', body: form });
+    handleRegistered(patient);
+  }
+
   function handleRegistered(patient) {
     // Show the new patient at the top straight away.
     // Clearing the search also makes sure they are not hidden by an old filter.
@@ -83,7 +87,12 @@ export default function PatientsPage() {
       </div>
 
       {showForm && (
-        <RegisterPatientForm onRegistered={handleRegistered} onCancel={() => setShowForm(false)} />
+        <PatientForm
+          title="Register patient"
+          submitLabel="Register patient"
+          onSubmit={registerPatient}
+          onCancel={() => setShowForm(false)}
+        />
       )}
 
       {successMessage && (
@@ -130,8 +139,11 @@ export default function PatientsPage() {
               {patients.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3 font-mono text-slate-600">{p.patientNo}</td>
-                  <td className="px-4 py-3 font-medium text-slate-800">
-                    {p.firstName} {p.lastName}
+                  <td className="px-4 py-3 font-medium">
+                    {/* A real link: works with keyboard, middle-click and "open in new tab" */}
+                    <Link to={`/patients/${p.patientNo}`} className="text-teal-700 hover:underline">
+                      {p.firstName} {p.lastName}
+                    </Link>
                   </td>
                   <td className="px-4 py-3">{formatAge(p.dateOfBirth)}</td>
                   <td className="px-4 py-3">{formatEnum(p.gender)}</td>

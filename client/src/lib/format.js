@@ -19,6 +19,17 @@ export function formatDate(isoString) {
   });
 }
 
+// For date-only values like a birth date, stored as midnight UTC ("1990-04-12T00:00:00.000Z").
+// timeZone "UTC" stops the date moving back a day for users west of UTC (e.g. in America).
+export function formatDateOnly(isoString) {
+  return new Date(isoString).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
 // Age from a birth date like "1990-04-12T00:00:00.000Z" -> "36 y"; babies -> "8 mo"
 export function formatAge(dateOfBirth) {
   const birth = new Date(dateOfBirth);
