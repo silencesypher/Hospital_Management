@@ -5,6 +5,7 @@ import authRoutes from './routes/auth.routes.js';
 import usersRoutes from './routes/users.routes.js';
 import patientsRoutes from './routes/patients.routes.js';
 import doctorsRoutes from './routes/doctors.routes.js';
+import appointmentsRoutes from './routes/appointments.routes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -33,6 +34,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/patients', patientsRoutes);
 app.use('/api/doctors', doctorsRoutes);
+app.use('/api/appointments', appointmentsRoutes);
 
 // These two must come AFTER all routes
 app.use(notFound);
