@@ -16,3 +16,9 @@ export function signToken(user) {
     expiresIn: JWT_EXPIRES_IN,
   });
 }
+
+// Checks the signature and expiry of a token and returns its payload.
+// Throws an error if the token is fake, tampered with, or expired.
+export function verifyToken(token) {
+  return jwt.verify(token, JWT_SECRET);
+}

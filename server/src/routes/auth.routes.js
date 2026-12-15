@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { verifyPassword } from '../lib/password.js';
 import { signToken } from '../lib/token.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = Router();
 
@@ -36,6 +37,12 @@ router.post('/login', async (req, res) => {
     // Never send the password hash back to the client
     user: { id: user.id, name: user.name, email: user.email, role: user.role },
   });
+});
+
+// GET /api/auth/me  (protected)
+// requireAuth runs first; this handler only runs if the token is valid
+router.get('/me', requireAuth, (req, res) => {
+  res.json({ user: req.user });
 });
 
 export default router;
