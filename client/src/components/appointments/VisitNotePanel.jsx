@@ -2,19 +2,9 @@ import { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api.js';
 import { formatDate, formatTime } from '../../lib/format.js';
 import Field, { inputClass } from '../ui/Field.jsx';
+import NoteText from './NoteText.jsx';
 
 const EMPTY_NOTE = { symptoms: '', diagnosis: '', advice: '' };
-
-// One read-only part of a note, for people who may read but not write (admins)
-function NoteText({ label, children }) {
-  return (
-    <div>
-      <dt className="text-sm text-slate-500">{label}</dt>
-      {/* whitespace-pre-line keeps the line breaks the doctor typed */}
-      <dd className="mt-1 whitespace-pre-line text-slate-800">{children || '—'}</dd>
-    </div>
-  );
-}
 
 // The notes of one completed visit.
 // canEdit: the visit's own doctor gets a form; everyone else allowed in (admins) gets read-only text.

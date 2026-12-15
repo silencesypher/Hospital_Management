@@ -51,6 +51,8 @@ router.get('/:patientNo', async (req, res) => {
 
 // GET /api/patients/P-00001/appointments  -> this patient's appointments, newest first
 // Same roles as the appointments API. A doctor only sees visits with themselves.
+// Visit notes are included only for people who may read them (the visit's doctor and admins);
+// the front desk gets the visits without any medical details.
 router.get('/:patientNo/appointments', requireRole('ADMIN', 'RECEPTIONIST', 'DOCTOR'), async (req, res) => {
   const patientNo = req.params.patientNo.toUpperCase();
 
@@ -59,12 +61,19 @@ router.get('/:patientNo/appointments', requireRole('ADMIN', 'RECEPTIONIST', 'DOC
     return res.status(404).json({ error: 'Patient not found' });
   }
 
+  // Doctors here only get their own visits, so every note they receive is one they wrote
+  const canReadNotes = ['ADMIN', 'DOCTOR'].includes(req.user.role);
+
   const appointments = await prisma.appointment.findMany({
     where: {
       patientId: patient.id,
       ...(req.user.role === 'DOCTOR' && { doctorId: req.user.id }),
     },
-    include: { doctor: { select: { id: true, name: true } } },
+    include: {
+      doctor: { select: { id: true, name: true } },
+      // No "visitNote" key at all for others: not even whether a note exists
+      ...(canReadNotes && { visitNote: true }),
+    },
     orderBy: [{ scheduledAt: 'desc' }, { id: 'desc' }],
     take: 100, // plenty for one patient; paging can come later if ever needed
   });

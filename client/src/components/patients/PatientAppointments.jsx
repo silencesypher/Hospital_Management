@@ -4,6 +4,60 @@ import { apiRequest } from '../../lib/api.js';
 import { dayOf } from '../../lib/dates.js';
 import { formatDate, formatTime } from '../../lib/format.js';
 import StatusBadge from '../appointments/StatusBadge.jsx';
+import NoteText from '../appointments/NoteText.jsx';
+
+// One visit in the history. Its own component so each visit remembers whether its note is open.
+function AppointmentItem({ appointment: a }) {
+  const [showNote, setShowNote] = useState(false);
+  const note = a.visitNote;
+
+  return (
+    <li className="px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {/* The date opens that day on the Appointments page */}
+        <Link
+          to={`/appointments?date=${dayOf(a.scheduledAt)}`}
+          className="w-40 font-medium text-teal-700 hover:underline"
+        >
+          {formatDate(a.scheduledAt)}, {formatTime(a.scheduledAt)}
+        </Link>
+        <span className="w-36 text-slate-700">{a.doctor.name}</span>
+        {/* min-w-32: on narrow screens the reason drops to its own line instead of being squeezed under the badge */}
+        <span className="min-w-32 flex-1 text-slate-500">{a.reason ?? '—'}</span>
+        <StatusBadge status={a.status} />
+      </div>
+
+      {/* The API only sends "visitNote" to people allowed to read notes:
+          undefined = not allowed (show nothing), null = allowed but nothing written yet */}
+      {note && (
+        <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-slate-700">
+              <span className="text-slate-500">Diagnosis:</span> <span className="font-medium">{note.diagnosis}</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowNote(!showNote)}
+              aria-expanded={showNote}
+              className="text-xs font-medium text-teal-700 hover:underline"
+            >
+              {showNote ? 'Hide note' : 'Show full note'}
+            </button>
+          </div>
+          {showNote && (
+            <dl className="mt-3 space-y-3 border-t border-slate-200 pt-3">
+              <NoteText label="Symptoms">{note.symptoms}</NoteText>
+              <NoteText label="Advice">{note.advice}</NoteText>
+            </dl>
+          )}
+        </div>
+      )}
+      {note === null && a.status === 'COMPLETED' && (
+        <p className="mt-2 text-xs text-slate-400">No notes written for this visit.</p>
+      )}
+    </li>
+  );
+}
 
 // One list (Upcoming or Past) of appointments
 function AppointmentList({ title, appointments, emptyText }) {
@@ -17,19 +71,7 @@ function AppointmentList({ title, appointments, emptyText }) {
       ) : (
         <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
           {appointments.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
-              {/* The date opens that day on the Appointments page */}
-              <Link
-                to={`/appointments?date=${dayOf(a.scheduledAt)}`}
-                className="w-40 font-medium text-teal-700 hover:underline"
-              >
-                {formatDate(a.scheduledAt)}, {formatTime(a.scheduledAt)}
-              </Link>
-              <span className="w-36 text-slate-700">{a.doctor.name}</span>
-              {/* min-w-32: on narrow screens the reason drops to its own line instead of being squeezed under the badge */}
-              <span className="min-w-32 flex-1 text-slate-500">{a.reason ?? '—'}</span>
-              <StatusBadge status={a.status} />
-            </li>
+            <AppointmentItem key={a.id} appointment={a} />
           ))}
         </ul>
       )}
