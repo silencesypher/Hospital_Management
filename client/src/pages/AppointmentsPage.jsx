@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, useOutletContext, useSearchParams } from 'react-router';
+import { useOutletContext, useSearchParams } from 'react-router';
 import { apiRequest } from '../lib/api.js';
 import { addDays, dayOf, dayRange, isValidDay, todayLocal } from '../lib/dates.js';
-import { formatDate, formatDayLong, formatEnum, formatTime } from '../lib/format.js';
+import { formatDate, formatDayLong, formatTime } from '../lib/format.js';
 import { canBookAppointments } from '../lib/permissions.js';
 import BookAppointmentForm from '../components/appointments/BookAppointmentForm.jsx';
-
-const statusStyles = {
-  SCHEDULED: 'bg-blue-50 text-blue-700',
-  COMPLETED: 'bg-green-50 text-green-700',
-  CANCELLED: 'bg-slate-100 text-slate-500 line-through',
-};
+import AppointmentRow from '../components/appointments/AppointmentRow.jsx';
 
 const navButtonClass =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50';
@@ -81,6 +76,11 @@ export default function AppointmentsPage() {
       ignore = true;
     };
   }, [day, doctorFilter, reloadKey]);
+
+  // Swap the changed appointment into the list; everything else stays as it was
+  function handleUpdated(updated) {
+    setAppointments(appointments.map((a) => (a.id === updated.id ? updated : a)));
+  }
 
   function handleBooked(appointment) {
     setShowForm(false);
@@ -219,27 +219,20 @@ export default function AppointmentsPage() {
                 {!isDoctor && <th className="px-4 py-3 font-medium">Doctor</th>}
                 <th className="px-4 py-3 font-medium">Reason</th>
                 <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {appointments.map((a) => (
-                <tr key={a.id} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-800">{formatTime(a.scheduledAt)}</td>
-                  <td className="px-4 py-3">
-                    <Link to={`/patients/${a.patient.patientNo}`} className="text-teal-700 hover:underline">
-                      {a.patient.firstName} {a.patient.lastName}
-                    </Link>
-                    <span className="ml-2 font-mono text-xs text-slate-400">{a.patient.patientNo}</span>
-                  </td>
-                  {!isDoctor && <td className="px-4 py-3">{a.doctor.name}</td>}
-                  {/* whitespace-normal lets a long reason wrap instead of making the table very wide */}
-                  <td className="min-w-48 whitespace-normal px-4 py-3 text-slate-600">{a.reason ?? '—'}</td>
-                  <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusStyles[a.status]}`}>
-                      {formatEnum(a.status)}
-                    </span>
-                  </td>
-                </tr>
+                <AppointmentRow
+                  key={a.id}
+                  appointment={a}
+                  user={user}
+                  showDoctor={!isDoctor}
+                  onUpdated={handleUpdated}
+                />
               ))}
             </tbody>
           </table>

@@ -75,3 +75,6 @@ export function validateListQuery(query = {}) {
 
   return { data: { from, to, doctorId } };
 }
+
+// How early a doctor may mark a visit as completed (patients are sometimes seen a bit early)
+export const COMPLETE_EARLY_MINUTES = 30;

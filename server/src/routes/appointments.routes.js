@@ -2,7 +2,11 @@ import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireRole } from '../middleware/requireRole.js';
-import { validateCreateAppointment, validateListQuery } from '../validators/appointment.validator.js';
+import {
+  COMPLETE_EARLY_MINUTES,
+  validateCreateAppointment,
+  validateListQuery,
+} from '../validators/appointment.validator.js';
 
 const router = Router();
 
@@ -78,6 +82,60 @@ router.post('/', requireRole('ADMIN', 'RECEPTIONIST'), async (req, res) => {
     }
     throw err;
   }
+});
+
+// Who may move an appointment to each status
+const STATUS_ROLES = {
+  COMPLETED: ['DOCTOR'], // only the doctor who saw the patient
+  CANCELLED: ['ADMIN', 'RECEPTIONIST'], // the front desk handles cancellations
+};
+
+// PATCH /api/appointments/12/status   body: { "status": "COMPLETED" }  or  { "status": "CANCELLED" }
+// Allowed changes: SCHEDULED -> COMPLETED and SCHEDULED -> CANCELLED. Nothing else.
+router.patch('/:id/status', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({ error: 'Appointment id must be a positive whole number' });
+  }
+
+  const { status } = req.body ?? {};
+  if (!Object.hasOwn(STATUS_ROLES, status)) {
+    return res.status(400).json({ error: 'Status must be COMPLETED or CANCELLED' });
+  }
+  if (!STATUS_ROLES[status].includes(req.user.role)) {
+    return res.status(403).json({ error: 'You do not have permission to do this' });
+  }
+
+  const appointment = await prisma.appointment.findUnique({
+    where: { id },
+    select: { doctorId: true, status: true, scheduledAt: true },
+  });
+  // A doctor gets "not found" for other doctors' appointments, so ids can't be used to peek
+  if (!appointment || (req.user.role === 'DOCTOR' && appointment.doctorId !== req.user.id)) {
+    return res.status(404).json({ error: 'Appointment not found' });
+  }
+  if (appointment.status !== 'SCHEDULED') {
+    return res.status(409).json({ error: `This appointment is already ${appointment.status.toLowerCase()}` });
+  }
+  if (status === 'COMPLETED') {
+    const earliest = appointment.scheduledAt.getTime() - COMPLETE_EARLY_MINUTES * 60 * 1000;
+    if (Date.now() < earliest) {
+      return res.status(400).json({ error: 'An appointment cannot be completed before it starts' });
+    }
+  }
+
+  // Change it ONLY IF it is still SCHEDULED. If someone else changed it a moment ago
+  // (between our check above and now), nothing matches and count is 0.
+  const { count } = await prisma.appointment.updateMany({
+    where: { id, status: 'SCHEDULED' },
+    data: { status },
+  });
+  if (count === 0) {
+    return res.status(409).json({ error: 'This appointment was just changed by someone else. Reload and try again.' });
+  }
+
+  const updated = await prisma.appointment.findUnique({ where: { id }, include: appointmentInclude });
+  res.json({ appointment: updated });
 });
 
 export default router;
