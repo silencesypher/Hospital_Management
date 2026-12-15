@@ -28,3 +28,33 @@ export function validateCreateUser(body = {}) {
   if (Object.keys(errors).length > 0) return { errors };
   return { data: { name, email, password, role } };
 }
+
+// Checks the body of "update user" requests.
+// Every field is optional (PATCH = change only what is sent), but at least one is needed.
+export function validateUpdateUser(body = {}) {
+  const errors = {};
+  const data = {};
+
+  if (body.name !== undefined) {
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    if (!name) errors.name = 'Name cannot be empty';
+    else if (name.length > 100) errors.name = 'Name must be at most 100 characters';
+    else data.name = name;
+  }
+
+  if (body.role !== undefined) {
+    if (!ROLES.includes(body.role)) errors.role = `Role must be one of: ${ROLES.join(', ')}`;
+    else data.role = body.role;
+  }
+
+  if (body.isActive !== undefined) {
+    if (typeof body.isActive !== 'boolean') errors.isActive = 'isActive must be true or false';
+    else data.isActive = body.isActive;
+  }
+
+  if (Object.keys(errors).length > 0) return { errors };
+  if (Object.keys(data).length === 0) {
+    return { errors: { body: 'Send at least one of: name, role, isActive' } };
+  }
+  return { data };
+}

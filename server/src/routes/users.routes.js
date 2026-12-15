@@ -3,7 +3,7 @@ import { prisma } from '../lib/prisma.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { hashPassword } from '../lib/password.js';
-import { validateCreateUser } from '../validators/user.validator.js';
+import { validateCreateUser, validateUpdateUser } from '../validators/user.validator.js';
 
 const router = Router();
 
@@ -41,6 +41,40 @@ router.post('/', async (req, res) => {
       return res.status(409).json({ error: 'A user with this email already exists' });
     }
     throw err; // anything else is unexpected -> errorHandler returns 500
+  }
+});
+
+// PATCH /api/users/:id  -> update name, role and/or isActive of one user
+// ":id" is a route parameter: for /api/users/7, req.params.id is the string "7"
+router.patch('/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({ error: 'User id must be a positive whole number' });
+  }
+
+  const { errors, data } = validateUpdateUser(req.body);
+  if (errors) {
+    return res.status(400).json({ error: 'Validation failed', details: errors });
+  }
+
+  // Safety rule: an admin must not lock themselves out
+  if (id === req.user.id && (data.isActive === false || (data.role && data.role !== 'ADMIN'))) {
+    return res.status(400).json({ error: 'You cannot disable your own account or remove your own admin role' });
+  }
+
+  try {
+    const user = await prisma.user.update({
+      where: { id },
+      data,
+      select: { id: true, name: true, email: true, role: true, isActive: true, updatedAt: true },
+    });
+    res.json({ user });
+  } catch (err) {
+    // P2025 is Prisma's code for "record to update was not found"
+    if (err.code === 'P2025') {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    throw err;
   }
 });
 
