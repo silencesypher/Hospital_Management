@@ -139,10 +139,36 @@ model VisitNote {
 
   symptoms  String // what the patient reported, e.g. "Chest pain on climbing stairs"
   diagnosis String // what the doctor concluded, e.g. "Stable angina"
-  advice    String? // tests, lifestyle, follow-up... (medicines get their own table later)
+  advice    String? // tests, lifestyle, follow-up...
+
+  // The medicines prescribed at this visit (one note -> many lines)
+  prescriptionItems PrescriptionItem[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@map("visit_notes")
+}
+
+// One medicine on a visit's prescription, e.g. "Paracetamol, 500 mg, twice a day, 3 days, after food".
+// One-to-many: a note has many lines; each line belongs to exactly one note.
+model PrescriptionItem {
+  id Int @id @default(autoincrement())
+
+  // No @unique here (unlike VisitNote.appointmentId): many lines may share the same note.
+  // onDelete: Cascade -> deleting a note deletes its lines too (they mean nothing on their own).
+  visitNoteId Int
+  visitNote   VisitNote @relation(fields: [visitNoteId], references: [id], onDelete: Cascade)
+
+  medicine     String // e.g. "Paracetamol"
+  dose         String // e.g. "500 mg" (text: doses come as mg, ml, puffs, drops...)
+  frequency    String // e.g. "Twice a day"
+  durationDays Int // e.g. 3 (1 to 365, checked by the database: see the migration)
+  instructions String? // e.g. "After food"
+
+  createdAt DateTime @default(now())
+
+  // Speeds up "all lines of this note"
+  @@index([visitNoteId])
+  @@map("prescription_items")
 }
