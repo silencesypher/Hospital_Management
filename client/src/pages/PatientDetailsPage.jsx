@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router';
 import { apiRequest } from '../lib/api.js';
 import { formatAge, formatDate, formatDateOnly, formatEnum } from '../lib/format.js';
-import { canManagePatients } from '../lib/permissions.js';
+import { canManagePatients, canViewAppointments } from '../lib/permissions.js';
 import PatientForm, { patientToForm } from '../components/patients/PatientForm.jsx';
+import PatientAppointments from '../components/patients/PatientAppointments.jsx';
 
 // One label + value pair in the details card
 function Detail({ label, children }) {
@@ -133,6 +134,11 @@ export default function PatientDetailsPage() {
             </div>
           </dl>
         </div>
+      )}
+
+      {/* Lab staff cannot see appointments, so the card is not shown to them at all */}
+      {!loading && patient && canViewAppointments(user) && (
+        <PatientAppointments patientNo={patient.patientNo} />
       )}
     </div>
   );

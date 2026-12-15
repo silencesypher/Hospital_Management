@@ -15,3 +15,8 @@ export function canManageDoctors(user) {
 export function canBookAppointments(user) {
   return ['ADMIN', 'RECEPTIONIST'].includes(user.role);
 }
+
+// Seeing appointments (the Appointments page and a patient's history): everyone except lab staff
+export function canViewAppointments(user) {
+  return ['ADMIN', 'RECEPTIONIST', 'DOCTOR'].includes(user.role);
+}

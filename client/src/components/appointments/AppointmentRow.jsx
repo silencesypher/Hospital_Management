@@ -1,13 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { apiRequest } from '../../lib/api.js';
-import { formatEnum, formatTime } from '../../lib/format.js';
-
-const statusStyles = {
-  SCHEDULED: 'bg-blue-50 text-blue-700',
-  COMPLETED: 'bg-green-50 text-green-700',
-  CANCELLED: 'bg-slate-100 text-slate-500 line-through',
-};
+import { formatTime } from '../../lib/format.js';
+import StatusBadge from './StatusBadge.jsx';
 
 // Must match COMPLETE_EARLY_MINUTES on the server (appointment.validator.js)
 const COMPLETE_EARLY_MINUTES = 30;
@@ -63,9 +58,7 @@ export default function AppointmentRow({ appointment: a, user, showDoctor, onUpd
       {/* whitespace-normal lets a long reason wrap instead of making the table very wide */}
       <td className="min-w-48 whitespace-normal px-4 py-3 text-slate-600">{a.reason ?? '—'}</td>
       <td className="px-4 py-3">
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusStyles[a.status]}`}>
-          {formatEnum(a.status)}
-        </span>
+        <StatusBadge status={a.status} />
       </td>
       <td className="px-4 py-3 text-right">
         <div className="flex justify-end gap-2">

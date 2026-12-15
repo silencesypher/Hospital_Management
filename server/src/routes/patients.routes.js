@@ -49,6 +49,29 @@ router.get('/:patientNo', async (req, res) => {
   res.json({ patient });
 });
 
+// GET /api/patients/P-00001/appointments  -> this patient's appointments, newest first
+// Same roles as the appointments API. A doctor only sees visits with themselves.
+router.get('/:patientNo/appointments', requireRole('ADMIN', 'RECEPTIONIST', 'DOCTOR'), async (req, res) => {
+  const patientNo = req.params.patientNo.toUpperCase();
+
+  const patient = await prisma.patient.findUnique({ where: { patientNo }, select: { id: true } });
+  if (!patient) {
+    return res.status(404).json({ error: 'Patient not found' });
+  }
+
+  const appointments = await prisma.appointment.findMany({
+    where: {
+      patientId: patient.id,
+      ...(req.user.role === 'DOCTOR' && { doctorId: req.user.id }),
+    },
+    include: { doctor: { select: { id: true, name: true } } },
+    orderBy: [{ scheduledAt: 'desc' }, { id: 'desc' }],
+    take: 100, // plenty for one patient; paging can come later if ever needed
+  });
+
+  res.json({ appointments });
+});
+
 // POST /api/patients  -> register a new patient (front desk and admins only)
 router.post('/', requireRole('ADMIN', 'RECEPTIONIST'), async (req, res) => {
   const { errors, data } = validatePatient(req.body);
