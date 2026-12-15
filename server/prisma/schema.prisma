@@ -1,0 +1,11 @@
+// Prisma schema: describes our database and how to generate the Prisma Client.
+// Tables (called "models" in Prisma) will be added in later steps.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
