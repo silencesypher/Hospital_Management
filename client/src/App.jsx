@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Routes, Route, Navigate } from 'react-router';
 import LoginPage from './pages/LoginPage.jsx';
 import HomePage from './pages/HomePage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
 import HealthStatus from './components/HealthStatus.jsx';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { getToken, clearToken } from './lib/auth.js';
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -38,22 +41,7 @@ export default function App() {
 
   function handleLogout() {
     clearToken();
-    setUser(null);
-  }
-
-  let content;
-  if (checkingSession) {
-    content = <p className="text-center text-slate-500">Loading…</p>;
-  } else if (user) {
-    content = <HomePage user={user} onLogout={handleLogout} />;
-  } else {
-    content = (
-      <>
-        {/* LoginPage calls onLogin(user) after a successful login */}
-        <LoginPage onLogin={setUser} />
-        <HealthStatus />
-      </>
-    );
+    setUser(null); // ProtectedRoute then sends us to /login
   }
 
   return (
@@ -63,7 +51,38 @@ export default function App() {
         <h1 className="text-center text-2xl font-bold text-slate-800">
           Hospital Management System
         </h1>
-        {content}
+
+        {checkingSession ? (
+          <p className="text-center text-slate-500">Loading…</p>
+        ) : (
+          // Routes shows the first Route whose "path" matches the current URL
+          <Routes>
+            <Route
+              path="/login"
+              element={
+                // Already logged in? Go straight to the home page
+                user ? (
+                  <Navigate to="/" replace />
+                ) : (
+                  <>
+                    <LoginPage onLogin={setUser} />
+                    <HealthStatus />
+                  </>
+                )
+              }
+            />
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute user={user}>
+                  <HomePage user={user} onLogout={handleLogout} />
+                </ProtectedRoute>
+              }
+            />
+            {/* "*" matches any URL not listed above */}
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        )}
       </div>
     </main>
   );
