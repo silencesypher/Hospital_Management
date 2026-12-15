@@ -210,7 +210,8 @@ export default function AppointmentsPage() {
       )}
 
       {!error && (
-        <div className={`overflow-x-auto rounded-xl bg-white shadow ${loading ? 'opacity-60' : ''}`}>
+        <div className={`@container overflow-x-auto rounded-xl bg-white shadow ${loading ? 'opacity-60' : ''}`}>
+          {/* @container: lets the notes panel inside measure this box's visible width (see AppointmentRow) */}
           <table className="w-full whitespace-nowrap text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
               <tr>

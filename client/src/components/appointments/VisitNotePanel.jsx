@@ -3,8 +3,28 @@ import { apiRequest } from '../../lib/api.js';
 import { formatDate, formatTime } from '../../lib/format.js';
 import Field, { inputClass } from '../ui/Field.jsx';
 import NoteText from './NoteText.jsx';
+import PrescriptionTable from './PrescriptionTable.jsx';
+import PrescriptionEditor, { isBlankRow, newMedicineRow } from './PrescriptionEditor.jsx';
 
-const EMPTY_NOTE = { symptoms: '', diagnosis: '', advice: '' };
+const EMPTY_NOTE = { symptoms: '', diagnosis: '', advice: '', items: [] };
+
+// A saved note from the API -> what the boxes hold (text everywhere, never null)
+function noteToForm(note) {
+  return {
+    symptoms: note.symptoms,
+    diagnosis: note.diagnosis,
+    advice: note.advice ?? '',
+    items: note.prescriptionItems.map((item) =>
+      newMedicineRow({
+        medicine: item.medicine,
+        dose: item.dose,
+        frequency: item.frequency,
+        durationDays: String(item.durationDays),
+        instructions: item.instructions ?? '',
+      }),
+    ),
+  };
+}
 
 // The notes of one completed visit.
 // canEdit: the visit's own doctor gets a form; everyone else allowed in (admins) gets read-only text.
@@ -23,10 +43,8 @@ export default function VisitNotePanel({ appointmentId, canEdit, onClose }) {
       .then((data) => {
         if (ignore) return;
         setNote(data.note);
-        // Fill the boxes with the saved note; ?? '' because advice can be null
-        if (data.note) {
-          setForm({ symptoms: data.note.symptoms, diagnosis: data.note.diagnosis, advice: data.note.advice ?? '' });
-        }
+        // Fill the boxes with the saved note and its medicines
+        if (data.note) setForm(noteToForm(data.note));
       })
       .catch((err) => {
         if (!ignore) setLoadError(err.message);
@@ -44,15 +62,32 @@ export default function VisitNotePanel({ appointmentId, canEdit, onClose }) {
     setSavedMessage('');
   }
 
+  // update(currentRows) -> newRows. setForm(f => ...) gives the LATEST form, never an old copy.
+  function handleRowsChange(update) {
+    setForm((current) => ({ ...current, items: update(current.items) }));
+    setSavedMessage('');
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setErrors({});
     setSavedMessage('');
 
+    // Rows the doctor added but left empty are simply dropped (not an error).
+    // They are removed from the screen too, so line numbers in error messages match what is shown.
+    const rows = form.items.filter((row) => !isBlankRow(row));
+    if (rows.length !== form.items.length) setForm({ ...form, items: rows });
+
     // The same required fields the server checks, so the doctor gets instant feedback
     const missing = {};
     if (!form.symptoms.trim()) missing.symptoms = 'Symptoms are required';
     if (!form.diagnosis.trim()) missing.diagnosis = 'Diagnosis is required';
+    rows.forEach((row, i) => {
+      if (!row.medicine.trim()) missing[`items.${i}.medicine`] = 'Medicine is required';
+      if (!row.dose.trim()) missing[`items.${i}.dose`] = 'Dose is required';
+      if (!row.frequency.trim()) missing[`items.${i}.frequency`] = 'Frequency is required';
+      if (!String(row.durationDays).trim()) missing[`items.${i}.durationDays`] = 'Duration is required';
+    });
     if (Object.keys(missing).length > 0) {
       setErrors(missing);
       return;
@@ -60,7 +95,14 @@ export default function VisitNotePanel({ appointmentId, canEdit, onClose }) {
 
     setSaving(true);
     try {
-      const data = await apiRequest(`/appointments/${appointmentId}/note`, { method: 'PUT', body: form });
+      const body = {
+        symptoms: form.symptoms,
+        diagnosis: form.diagnosis,
+        advice: form.advice,
+        // "key" only exists to help React draw the rows, so it is not sent
+        items: rows.map(({ key, ...item }) => item),
+      };
+      const data = await apiRequest(`/appointments/${appointmentId}/note`, { method: 'PUT', body });
       setNote(data.note);
       setSavedMessage('Notes saved.');
     } catch (err) {
@@ -102,6 +144,12 @@ export default function VisitNotePanel({ appointmentId, canEdit, onClose }) {
             <NoteText label="Symptoms">{note.symptoms}</NoteText>
             <NoteText label="Diagnosis">{note.diagnosis}</NoteText>
             <NoteText label="Advice">{note.advice}</NoteText>
+            <div>
+              <dt className="mb-1 text-sm text-slate-500">Prescription</dt>
+              <dd>
+                <PrescriptionTable items={note.prescriptionItems} />
+              </dd>
+            </div>
           </dl>
         ) : (
           <p className="text-sm text-slate-500">The doctor has not written notes for this visit yet.</p>
@@ -149,6 +197,13 @@ export default function VisitNotePanel({ appointmentId, canEdit, onClose }) {
               className={inputClass}
             />
           </Field>
+
+          <PrescriptionEditor
+            rows={form.items}
+            onRowsChange={handleRowsChange}
+            errors={errors}
+            idPrefix={`note-${appointmentId}`}
+          />
 
           <div className="flex items-center gap-3">
             <button

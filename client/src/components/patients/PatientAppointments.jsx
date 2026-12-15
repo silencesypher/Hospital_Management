@@ -5,6 +5,7 @@ import { dayOf } from '../../lib/dates.js';
 import { formatDate, formatTime } from '../../lib/format.js';
 import StatusBadge from '../appointments/StatusBadge.jsx';
 import NoteText from '../appointments/NoteText.jsx';
+import PrescriptionTable from '../appointments/PrescriptionTable.jsx';
 
 // One visit in the history. Its own component so each visit remembers whether its note is open.
 function AppointmentItem({ appointment: a }) {
@@ -34,6 +35,12 @@ function AppointmentItem({ appointment: a }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-slate-700">
               <span className="text-slate-500">Diagnosis:</span> <span className="font-medium">{note.diagnosis}</span>
+              {note.prescriptionItems.length > 0 && (
+                <span className="text-slate-500">
+                  {' · '}
+                  {note.prescriptionItems.length} {note.prescriptionItems.length === 1 ? 'medicine' : 'medicines'}
+                </span>
+              )}
             </p>
             <button
               type="button"
@@ -48,6 +55,12 @@ function AppointmentItem({ appointment: a }) {
             <dl className="mt-3 space-y-3 border-t border-slate-200 pt-3">
               <NoteText label="Symptoms">{note.symptoms}</NoteText>
               <NoteText label="Advice">{note.advice}</NoteText>
+              <div>
+                <dt className="mb-1 text-sm text-slate-500">Prescription</dt>
+                <dd>
+                  <PrescriptionTable items={note.prescriptionItems} />
+                </dd>
+              </div>
             </dl>
           )}
         </div>

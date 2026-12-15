@@ -109,8 +109,13 @@ export default function AppointmentRow({ appointment: a, user, showDoctor, onUpd
       {showNotes && (
         <tr>
           {/* colSpan: one cell as wide as the whole table (6 columns, or 5 without the doctor) */}
-          <td colSpan={showDoctor ? 6 : 5} className="whitespace-normal px-4 pb-4">
-            <VisitNotePanel appointmentId={a.id} canEdit={canEditNotes} onClose={() => setShowNotes(false)} />
+          <td colSpan={showDoctor ? 6 : 5} className="p-0">
+            {/* On a phone the table is wider than the screen and scrolls sideways. 100cqw = the visible
+                width of the scrolling box (the @container in AppointmentsPage), and sticky left-0 keeps
+                the panel in view while scrolling, so no part of the form is hidden off screen. */}
+            <div className="sticky left-0 w-[100cqw] whitespace-normal px-4 pb-4">
+              <VisitNotePanel appointmentId={a.id} canEdit={canEditNotes} onClose={() => setShowNotes(false)} />
+            </div>
           </td>
         </tr>
       )}
