@@ -32,3 +32,32 @@ model User {
 
   @@map("users") // table name in the database
 }
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+// A person registered at the hospital
+model Patient {
+  id Int @id @default(autoincrement())
+
+  // Hospital-facing number like "P-00001", filled in by the database itself.
+  // next_patient_no() is a small SQL function created in this model's migration.
+  patientNo String @unique @default(dbgenerated("next_patient_no()"))
+
+  firstName   String
+  lastName    String
+  gender      Gender
+  dateOfBirth DateTime @db.Date // date only, no time of day
+  phone       String
+  email       String?
+  address     String?
+  bloodGroup  String? // e.g. "A+", "O-"; checked by the API
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("patients")
+}
