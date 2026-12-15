@@ -30,6 +30,10 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // Only users with the DOCTOR role have one. "?" = may be missing.
+  // This line is Prisma-only: the database link lives in DoctorProfile.userId
+  doctorProfile DoctorProfile?
+
   @@map("users") // table name in the database
 }
 
@@ -60,4 +64,24 @@ model Patient {
   updatedAt DateTime @updatedAt
 
   @@map("patients")
+}
+
+// Extra details for staff with the DOCTOR role (one profile per doctor)
+model DoctorProfile {
+  id Int @id @default(autoincrement())
+
+  // The relation: userId stores the id of a row in "users".
+  // @unique makes it one-to-one: a user can have at most ONE profile.
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id])
+
+  specialization  String // e.g. "Cardiology"
+  qualification   String // e.g. "MBBS, MD"
+  // Whole rupees. Money is never stored as a Float: 0.1 + 0.2 is not exactly 0.3 in floats
+  consultationFee Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("doctor_profiles")
 }
