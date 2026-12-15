@@ -44,6 +44,22 @@ app.get('/', (req, res) => {
 });
 
 // Every route inside healthRoutes starts with /api/health
+// TEMPORARY (Step 52): shows how the caller's address arrives through Render's proxies.
+// Only echoes the caller's own request; removed again once TRUST_PROXY is settled.
+app.get('/api/debug/ip', (req, res) => {
+  const h = req.headers;
+  res.json({
+    ip: req.ip, // what the login limiter uses
+    ips: req.ips,
+    socket: req.socket.remoteAddress,
+    trustProxy: app.get('trust proxy'),
+    xForwardedFor: h['x-forwarded-for'] ?? null,
+    cfConnectingIp: h['cf-connecting-ip'] ?? null,
+    trueClientIp: h['true-client-ip'] ?? null,
+    xRealIp: h['x-real-ip'] ?? null,
+  });
+});
+
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
