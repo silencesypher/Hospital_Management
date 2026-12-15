@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api.js';
 import { formatDate, formatRole } from '../lib/format.js';
+import AddUserForm from '../components/users/AddUserForm.jsx';
 
 // Admin-only page: lists all staff accounts
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const [showForm, setShowForm] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
 
   useEffect(() => {
     apiRequest('/users')
@@ -15,12 +19,42 @@ export default function UsersPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  function handleCreated(newUser) {
+    // Add the new user to the top of the list (the API also sorts newest first),
+    // so the table updates without fetching everything again
+    setUsers([newUser, ...users]);
+    setShowForm(false);
+    setSuccessMessage(`${newUser.name} was added.`);
+  }
+
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-xl font-semibold text-slate-800">Users</h2>
-        <p className="text-sm text-slate-500">Staff accounts that can log in to the system.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold text-slate-800">Users</h2>
+          <p className="text-sm text-slate-500">Staff accounts that can log in to the system.</p>
+        </div>
+        {!showForm && (
+          <button
+            type="button"
+            onClick={() => {
+              setShowForm(true);
+              setSuccessMessage('');
+            }}
+            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700"
+          >
+            + Add user
+          </button>
+        )}
       </div>
+
+      {showForm && <AddUserForm onCreated={handleCreated} onCancel={() => setShowForm(false)} />}
+
+      {successMessage && (
+        <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
+          {successMessage}
+        </p>
+      )}
 
       {loading && <p className="text-slate-500">Loading users…</p>}
 

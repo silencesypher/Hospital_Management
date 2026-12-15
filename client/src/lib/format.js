@@ -14,3 +14,6 @@ export function formatDate(isoString) {
     year: 'numeric',
   });
 }
+
+// The roles a user can have (same list as the Role enum in server/prisma/schema.prisma)
+export const ROLES = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'LAB_STAFF', 'PHARMACIST'];
