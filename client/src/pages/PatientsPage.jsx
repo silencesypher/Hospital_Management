@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router';
 import { apiRequest } from '../lib/api.js';
 import { formatAge, formatEnum } from '../lib/format.js';
+import RegisterPatientForm from '../components/patients/RegisterPatientForm.jsx';
+
+// Only these roles may register patients (the API checks this too)
+const REGISTER_ROLES = ['ADMIN', 'RECEPTIONIST'];
 
 // Every logged-in role can look up patients here
 export default function PatientsPage() {
@@ -8,6 +13,11 @@ export default function PatientsPage() {
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const { user } = useOutletContext();
+  const canRegister = REGISTER_ROLES.includes(user.role);
+  const [showForm, setShowForm] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
 
   // Runs on first load and again every time "search" changes
   useEffect(() => {
@@ -41,12 +51,46 @@ export default function PatientsPage() {
     };
   }, [search]);
 
+  function handleRegistered(patient) {
+    // Show the new patient at the top straight away.
+    // Clearing the search also makes sure they are not hidden by an old filter.
+    setPatients([patient, ...patients]);
+    setSearch('');
+    setShowForm(false);
+    setSuccessMessage(`${patient.firstName} ${patient.lastName} was registered as ${patient.patientNo}.`);
+  }
+
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-xl font-semibold text-slate-800">Patients</h2>
-        <p className="text-sm text-slate-500">People registered at the hospital.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold text-slate-800">Patients</h2>
+          <p className="text-sm text-slate-500">People registered at the hospital.</p>
+        </div>
+        {/* Hidden for doctors, lab staff and pharmacists */}
+        {canRegister && !showForm && (
+          <button
+            type="button"
+            onClick={() => {
+              setShowForm(true);
+              setSuccessMessage('');
+            }}
+            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700"
+          >
+            + Register patient
+          </button>
+        )}
       </div>
+
+      {showForm && (
+        <RegisterPatientForm onRegistered={handleRegistered} onCancel={() => setShowForm(false)} />
+      )}
+
+      {successMessage && (
+        <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
+          {successMessage}
+        </p>
+      )}
 
       <div>
         <label htmlFor="patient-search" className="sr-only">

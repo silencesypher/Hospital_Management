@@ -32,3 +32,7 @@ export function formatAge(dateOfBirth) {
 
 // The roles a user can have (same list as the Role enum in server/prisma/schema.prisma)
 export const ROLES = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'LAB_STAFF', 'PHARMACIST'];
+
+// Same lists as the server (Gender enum in schema.prisma, BLOOD_GROUPS in patient.validator.js)
+export const GENDERS = ['MALE', 'FEMALE', 'OTHER'];
+export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];

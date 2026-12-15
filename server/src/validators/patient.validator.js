@@ -48,7 +48,8 @@ export function validateCreatePatient(body = {}) {
   if (!lastName) errors.lastName = 'Last name is required';
   else if (lastName.length > 50) errors.lastName = 'Last name must be at most 50 characters';
 
-  if (!GENDERS.includes(gender)) errors.gender = `Gender must be one of: ${GENDERS.join(', ')}`;
+  if (!gender) errors.gender = 'Gender is required';
+  else if (!GENDERS.includes(gender)) errors.gender = `Gender must be one of: ${GENDERS.join(', ')}`;
 
   if (!dateOfBirth) errors.dateOfBirth = 'Date of birth is required';
   else {
