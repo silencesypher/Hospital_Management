@@ -5,7 +5,8 @@ import { hashPassword } from '../src/lib/password.js';
 
 async function main() {
   const name = process.env.SEED_ADMIN_NAME || 'Admin';
-  const email = process.env.SEED_ADMIN_EMAIL;
+  // Stored lowercase so it matches how login looks emails up
+  const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD;
 
   if (!email || !password) {
