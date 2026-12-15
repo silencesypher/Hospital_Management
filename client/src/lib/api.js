@@ -1,4 +1,4 @@
-import { getToken } from './auth.js';
+import { clearToken, getToken } from './auth.js';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -38,6 +38,14 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
 
   // Some responses might have no JSON body; treat that as an empty object
   const data = await response.json().catch(() => ({}));
+
+  // 401 while logged in: the login ended (expired, password changed elsewhere, account disabled).
+  // Forget the token and go to the login page instead of showing errors on every screen.
+  // (Without a token, a 401 is just a wrong password on the login form, handled there.)
+  if (response.status === 401 && token) {
+    clearToken();
+    window.location.assign('/login');
+  }
 
   if (!response.ok) {
     throw new ApiError(data.error || 'Something went wrong', response.status, data.details);

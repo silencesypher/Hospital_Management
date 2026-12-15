@@ -3,13 +3,15 @@ import { prisma } from '../lib/prisma.js';
 import { hashPassword, verifyPassword } from '../lib/password.js';
 import { signToken } from '../lib/token.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { loginLimiter } from '../middleware/rateLimits.js';
 import { validateChangePassword } from '../validators/auth.validator.js';
 
 const router = Router();
 
 // POST /api/auth/login
 // Body: { "email": "...", "password": "..." }
-router.post('/login', async (req, res) => {
+// loginLimiter runs first and answers 429 (Too Many Requests) after too many failures
+router.post('/login', loginLimiter, async (req, res) => {
   const { email, password } = req.body ?? {};
 
   // 400 = Bad Request: the client didn't send what we need
@@ -67,12 +69,16 @@ router.patch('/password', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'Current password is incorrect' });
   }
 
-  await prisma.user.update({
+  // increment: 1 makes every token made before now stop working (on all devices),
+  // so someone who stole an old token is locked out by a password change
+  const updated = await prisma.user.update({
     where: { id: req.user.id },
-    data: { password: await hashPassword(data.newPassword) },
+    data: { password: await hashPassword(data.newPassword), tokenVersion: { increment: 1 } },
+    select: { id: true, role: true, tokenVersion: true },
   });
 
-  res.json({ message: 'Password changed successfully' });
+  // A fresh token, so the person who just changed their password stays logged in here
+  res.json({ message: 'Password changed successfully', token: signToken(updated) });
 });
 
 export default router;

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { apiRequest } from '../lib/api.js';
+import { saveToken } from '../lib/auth.js';
 import Field, { inputClass } from '../components/ui/Field.jsx';
 
 const EMPTY_FORM = { currentPassword: '', newPassword: '', confirmPassword: '' };
@@ -37,6 +38,8 @@ export default function ChangePasswordPage() {
         method: 'PATCH',
         body: { currentPassword: form.currentPassword, newPassword: form.newPassword },
       });
+      // The change ended every older login, including this one, so keep the new token
+      saveToken(data.token);
       setForm(EMPTY_FORM);
       setSuccess(data.message);
     } catch (err) {

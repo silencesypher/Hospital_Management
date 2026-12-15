@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import usersRoutes from './routes/users.routes.js';
@@ -13,10 +14,23 @@ import { errorHandler } from './middleware/errorHandler.js';
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// On Render (and most hosts) requests reach us through a proxy, so every request seems to come
+// from the proxy's address. TRUST_PROXY=1 tells Express to read the real visitor's address
+// from the proxy's X-Forwarded-For header; the login limiter counts attempts per real address.
+// Leave it unset locally: without a proxy, anyone could fake that header.
+if (process.env.TRUST_PROXY) {
+  app.set('trust proxy', Number(process.env.TRUST_PROXY));
+}
+
 // "http://a.com, http://b.com" -> ['http://a.com', 'http://b.com']
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
   .split(',')
   .map((origin) => origin.trim());
+
+// helmet adds security headers to every response, e.g. "don't let other sites put this in a frame"
+// and "only talk to me over HTTPS". It also removes "X-Powered-By: Express", which tells
+// attackers what software we run.
+app.use(helmet());
 
 // CORS: tells browsers which websites may call this API.
 // Must come before the routes so every response gets the CORS headers.

@@ -23,14 +23,21 @@ export async function requireAuth(req, res, next) {
   // takes effect immediately instead of when the token expires
   const user = await prisma.user.findUnique({
     where: { id: Number(payload.sub) },
-    select: { id: true, name: true, email: true, role: true, isActive: true },
+    select: { id: true, name: true, email: true, role: true, isActive: true, tokenVersion: true },
   });
 
   if (!user || !user.isActive) {
     return res.status(401).json({ error: 'Account not found or disabled' });
   }
 
+  // The password was changed after this token was made (tokens from before this rule have no "ver")
+  if (payload.ver !== user.tokenVersion) {
+    return res.status(401).json({ error: 'Your session has ended, please log in again' });
+  }
+
   // Routes after this middleware can read the logged-in user from req.user
-  req.user = user;
+  // (tokenVersion is only needed for the check above, so it is left out)
+  const { tokenVersion, ...publicUser } = user;
+  req.user = publicUser;
   next();
 }

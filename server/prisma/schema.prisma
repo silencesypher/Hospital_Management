@@ -21,14 +21,17 @@ enum Role {
 
 // Staff members who can log in to the system
 model User {
-  id        Int      @id @default(autoincrement())
-  name      String
-  email     String   @unique
-  password  String // will store a hashed password, never plain text
-  role      Role     @default(RECEPTIONIST)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  password     String // will store a hashed password, never plain text
+  role         Role     @default(RECEPTIONIST)
+  isActive     Boolean  @default(true)
+  // Goes up by 1 on every password change. Each login token carries the number it was made with,
+  // so tokens made before the change no longer match and stop working (see requireAuth).
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   // Only users with the DOCTOR role have one. "?" = may be missing.
   // This line is Prisma-only: the database link lives in DoctorProfile.userId

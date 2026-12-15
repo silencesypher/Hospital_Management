@@ -11,8 +11,9 @@ if (!JWT_SECRET) {
 // Creates a signed token that proves who the user is.
 // Only put non-secret data in the payload: anyone holding the token can read it.
 export function signToken(user) {
-  // "sub" (subject) is the standard JWT field for "who this token is about"; it must be a string
-  return jwt.sign({ sub: String(user.id), role: user.role }, JWT_SECRET, {
+  // "sub" (subject) is the standard JWT field for "who this token is about"; it must be a string.
+  // "ver" is the user's tokenVersion right now; requireAuth rejects the token once it changes.
+  return jwt.sign({ sub: String(user.id), role: user.role, ver: user.tokenVersion }, JWT_SECRET, {
     expiresIn: JWT_EXPIRES_IN,
   });
 }

@@ -4,6 +4,11 @@
 export function errorHandler(err, req, res, next) {
   const status = err.status || 500;
 
+  // express.json() could not read the body: say so plainly instead of showing the parser's message
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Request body is not valid JSON' });
+  }
+
   // Unexpected errors (500) are logged so we can debug them
   if (status === 500) {
     console.error(err);
