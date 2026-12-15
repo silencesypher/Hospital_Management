@@ -51,6 +51,22 @@ export function formatFee(amount) {
   return amount === 0 ? 'Free' : rupees.format(amount);
 }
 
+// "2026-12-20T04:30:00.000Z" -> "10:00 am" in the user's own time zone
+export function formatTime(isoString) {
+  return new Date(isoString).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+// "2026-12-20" -> "Sunday, 20 December 2026" (a calendar day, no time zone shift)
+export function formatDayLong(day) {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(year, month - 1, date).toLocaleDateString(undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 // The roles a user can have (same list as the Role enum in server/prisma/schema.prisma)
 export const ROLES = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'LAB_STAFF', 'PHARMACIST'];
 

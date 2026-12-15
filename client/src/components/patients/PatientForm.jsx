@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BLOOD_GROUPS, GENDERS, formatEnum } from '../../lib/format.js';
 import Field, { inputClass } from '../ui/Field.jsx';
+import { todayLocal } from '../../lib/dates.js';
 
 // Gender and blood group start empty, so staff must pick one on purpose
 export const EMPTY_PATIENT_FORM = {
@@ -13,15 +14,6 @@ export const EMPTY_PATIENT_FORM = {
   address: '',
   bloodGroup: '',
 };
-
-// Today's date as "YYYY-MM-DD" in the user's own time zone, for the date picker's max.
-// (toISOString() would give the UTC date, which can be "tomorrow" late at night in India.)
-function todayLocal() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}
 
 // Turns a patient from the API into form values: null -> "" and the date into "YYYY-MM-DD"
 export function patientToForm(patient) {

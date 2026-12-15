@@ -8,6 +8,7 @@ import ChangePasswordPage from './pages/ChangePasswordPage.jsx';
 import PatientsPage from './pages/PatientsPage.jsx';
 import PatientDetailsPage from './pages/PatientDetailsPage.jsx';
 import DoctorsPage from './pages/DoctorsPage.jsx';
+import AppointmentsPage from './pages/AppointmentsPage.jsx';
 import HealthStatus from './components/HealthStatus.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AppLayout from './components/layout/AppLayout.jsx';
@@ -100,6 +101,14 @@ export default function App() {
         {/* ":patientNo" is a URL parameter, read with useParams() */}
         <Route path="patients/:patientNo" element={<PatientDetailsPage />} />
         <Route path="doctors" element={<DoctorsPage />} />
+        <Route
+          path="appointments"
+          element={
+            <ProtectedRoute user={user} roles={['ADMIN', 'RECEPTIONIST', 'DOCTOR']}>
+              <AppointmentsPage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="change-password" element={<ChangePasswordPage />} />
         {/* "*" matches any URL not listed above */}
         <Route path="*" element={<NotFoundPage />} />
