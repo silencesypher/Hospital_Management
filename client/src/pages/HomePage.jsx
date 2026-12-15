@@ -1,20 +1,16 @@
-// Shown after login. Receives the user and a logout function from App.
-export default function HomePage({ user, onLogout }) {
+import { useOutletContext } from 'react-router';
+
+// The dashboard, shown at "/" inside the app layout
+export default function HomePage() {
+  // Reads the "context" that AppLayout passed to <Outlet>
+  const { user } = useOutletContext();
+
   return (
     <div className="rounded-xl bg-white p-6 shadow">
-      <p className="text-slate-700">
-        Welcome, <strong>{user.name}</strong>!
+      <h2 className="text-xl font-semibold text-slate-800">Welcome, {user.name}!</h2>
+      <p className="mt-1 text-slate-500">
+        Use the menu to move between sections of the hospital system.
       </p>
-      <p className="mt-1 text-sm text-slate-500">
-        {user.email} · {user.role}
-      </p>
-      <button
-        type="button"
-        onClick={onLogout}
-        className="mt-6 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-      >
-        Log out
-      </button>
     </div>
   );
 }

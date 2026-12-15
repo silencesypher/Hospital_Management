@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import HealthStatus from './components/HealthStatus.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import AppLayout from './components/layout/AppLayout.jsx';
 import { getToken, clearToken } from './lib/auth.js';
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -44,46 +45,47 @@ export default function App() {
     setUser(null); // ProtectedRoute then sends us to /login
   }
 
-  return (
-    // In JSX, the HTML "class" attribute is written "className"
-    <main className="min-h-screen bg-slate-100 px-4 py-16">
-      <div className="mx-auto max-w-md space-y-6">
-        <h1 className="text-center text-2xl font-bold text-slate-800">
-          Hospital Management System
-        </h1>
+  if (checkingSession) {
+    return <p className="p-16 text-center text-slate-500">Loading…</p>;
+  }
 
-        {checkingSession ? (
-          <p className="text-center text-slate-500">Loading…</p>
-        ) : (
-          // Routes shows the first Route whose "path" matches the current URL
-          <Routes>
-            <Route
-              path="/login"
-              element={
-                // Already logged in? Go straight to the home page
-                user ? (
-                  <Navigate to="/" replace />
-                ) : (
-                  <>
-                    <LoginPage onLogin={setUser} />
-                    <HealthStatus />
-                  </>
-                )
-              }
-            />
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute user={user}>
-                  <HomePage user={user} onLogout={handleLogout} />
-                </ProtectedRoute>
-              }
-            />
-            {/* "*" matches any URL not listed above */}
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        )}
-      </div>
-    </main>
+  // Routes shows the first Route whose "path" matches the current URL
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          // Already logged in? Go straight to the home page
+          user ? (
+            <Navigate to="/" replace />
+          ) : (
+            <div className="min-h-screen bg-slate-100 px-4 py-16">
+              <div className="mx-auto max-w-md space-y-6">
+                <h1 className="text-center text-2xl font-bold text-slate-800">
+                  Hospital Management System
+                </h1>
+                <LoginPage onLogin={setUser} />
+                <HealthStatus />
+              </div>
+            </div>
+          )
+        }
+      />
+
+      {/* A "layout route": it has no path of its own. It draws AppLayout,
+          and AppLayout's <Outlet> shows whichever child route matches. */}
+      <Route
+        element={
+          <ProtectedRoute user={user}>
+            <AppLayout user={user} onLogout={handleLogout} />
+          </ProtectedRoute>
+        }
+      >
+        {/* "index" = the child shown at the parent's own URL, here "/" */}
+        <Route index element={<HomePage />} />
+        {/* "*" matches any URL not listed above */}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }
