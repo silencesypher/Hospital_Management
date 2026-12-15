@@ -1,15 +1,16 @@
 import { useState } from 'react';
+import { saveToken } from '../lib/auth.js';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
-export default function LoginPage() {
+// onLogin is a function passed in by the parent (App), called after a successful login
+export default function LoginPage({ onLogin }) {
   // "Controlled inputs": React state holds what is typed in each field
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
   const [error, setError] = useState(''); // message shown under the form
   const [loading, setLoading] = useState(false); // true while waiting for the API
-  const [loggedInUser, setLoggedInUser] = useState(null); // saved properly in the next step
 
   async function handleSubmit(event) {
     // Stop the browser's default form behaviour (reloading the page)
@@ -30,24 +31,14 @@ export default function LoginPage() {
         setError(data.error || 'Login failed');
         return;
       }
-      setLoggedInUser(data.user);
+      saveToken(data.token); // remember the login for the next page load
+      onLogin(data.user); // tell App who logged in
     } catch {
       setError('Cannot reach the server. Please try again later.');
     } finally {
       // runs after success, error, or return
       setLoading(false);
     }
-  }
-
-  if (loggedInUser) {
-    return (
-      <div className="rounded-xl bg-white p-6 text-center shadow">
-        <p className="text-slate-700">
-          Welcome, <strong>{loggedInUser.name}</strong>! You are logged in as{' '}
-          <strong>{loggedInUser.role}</strong>.
-        </p>
-      </div>
-    );
   }
 
   return (

@@ -1,8 +1,61 @@
+import { useEffect, useState } from 'react';
 import LoginPage from './pages/LoginPage.jsx';
+import HomePage from './pages/HomePage.jsx';
 import HealthStatus from './components/HealthStatus.jsx';
+import { getToken, clearToken } from './lib/auth.js';
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 // A component is a function that returns what should appear on screen (JSX)
 export default function App() {
+  // App owns "who is logged in", so every page below it can use it
+  const [user, setUser] = useState(null);
+  // true while we check a saved token, so the login form doesn't flash on reload
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  // On page load: if a token was saved earlier, ask the API who it belongs to
+  useEffect(() => {
+    const token = getToken();
+    if (!token) {
+      setCheckingSession(false);
+      return;
+    }
+
+    fetch(`${API_URL}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (response) => {
+        if (response.ok) {
+          const data = await response.json();
+          setUser(data.user);
+        } else if (response.status === 401) {
+          clearToken(); // expired, fake, or the account was disabled
+        }
+      })
+      .catch(() => {
+        // server unreachable: keep the token and just show the login form
+      })
+      .finally(() => setCheckingSession(false));
+  }, []);
+
+  function handleLogout() {
+    clearToken();
+    setUser(null);
+  }
+
+  let content;
+  if (checkingSession) {
+    content = <p className="text-center text-slate-500">Loading…</p>;
+  } else if (user) {
+    content = <HomePage user={user} onLogout={handleLogout} />;
+  } else {
+    content = (
+      <>
+        {/* LoginPage calls onLogin(user) after a successful login */}
+        <LoginPage onLogin={setUser} />
+        <HealthStatus />
+      </>
+    );
+  }
+
   return (
     // In JSX, the HTML "class" attribute is written "className"
     <main className="min-h-screen bg-slate-100 px-4 py-16">
@@ -10,8 +63,7 @@ export default function App() {
         <h1 className="text-center text-2xl font-bold text-slate-800">
           Hospital Management System
         </h1>
-        <LoginPage />
-        <HealthStatus />
+        {content}
       </div>
     </main>
   );
