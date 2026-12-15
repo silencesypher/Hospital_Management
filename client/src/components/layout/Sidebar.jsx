@@ -2,7 +2,10 @@ import { NavLink } from 'react-router';
 
 // All menu items in one list. "roles" says who may see an item; leave it out for everyone.
 // New pages are added here as we build them.
-const navItems = [{ label: 'Dashboard', to: '/' }];
+const navItems = [
+  { label: 'Dashboard', to: '/' },
+  { label: 'Users', to: '/users', roles: ['ADMIN'] },
+];
 
 export default function Sidebar({ user }) {
   const visibleItems = navItems.filter((item) => !item.roles || item.roles.includes(user.role));

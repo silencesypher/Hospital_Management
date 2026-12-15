@@ -1,8 +1,4 @@
-// "RECEPTIONIST" -> "Receptionist", "LAB_STAFF" -> "Lab staff"
-function formatRole(role) {
-  const text = role.replace('_', ' ').toLowerCase();
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
+import { formatRole } from '../../lib/format.js';
 
 export default function Topbar({ user, onLogout }) {
   return (

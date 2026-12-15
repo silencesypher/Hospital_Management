@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router';
 import LoginPage from './pages/LoginPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
+import UsersPage from './pages/UsersPage.jsx';
 import HealthStatus from './components/HealthStatus.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AppLayout from './components/layout/AppLayout.jsx';
@@ -83,6 +84,14 @@ export default function App() {
       >
         {/* "index" = the child shown at the parent's own URL, here "/" */}
         <Route index element={<HomePage />} />
+        <Route
+          path="users"
+          element={
+            <ProtectedRoute user={user} roles={['ADMIN']}>
+              <UsersPage />
+            </ProtectedRoute>
+          }
+        />
         {/* "*" matches any URL not listed above */}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
