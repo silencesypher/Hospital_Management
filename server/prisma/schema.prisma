@@ -114,6 +114,9 @@ model Appointment {
   status      AppointmentStatus @default(SCHEDULED)
   reason      String? // e.g. "Fever for 3 days"
 
+  // The doctor's notes, written once the visit is completed (at most one per appointment)
+  visitNote VisitNote?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -122,4 +125,24 @@ model Appointment {
   @@index([patientId])
   @@index([doctorId, scheduledAt])
   @@map("appointments")
+}
+
+// What the doctor wrote about one visit.
+// One-to-one with Appointment: @unique on appointmentId means one note per appointment.
+// "Only for COMPLETED appointments" can't be a database rule (it depends on another table),
+// so the API will check it.
+model VisitNote {
+  id Int @id @default(autoincrement())
+
+  appointmentId Int         @unique
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+
+  symptoms  String // what the patient reported, e.g. "Chest pain on climbing stairs"
+  diagnosis String // what the doctor concluded, e.g. "Stable angina"
+  advice    String? // tests, lifestyle, follow-up... (medicines get their own table later)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("visit_notes")
 }
