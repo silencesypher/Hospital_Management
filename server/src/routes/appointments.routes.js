@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
+import { noteInclude } from '../lib/noteInclude.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireRole } from '../middleware/requireRole.js';
 import {
@@ -167,12 +168,16 @@ router.get('/:id/note', requireRole('ADMIN', 'DOCTOR'), async (req, res) => {
   const appointment = await findAppointmentForNote(req, res);
   if (!appointment) return;
 
-  const note = await prisma.visitNote.findUnique({ where: { appointmentId: appointment.id } });
+  const note = await prisma.visitNote.findUnique({
+    where: { appointmentId: appointment.id },
+    include: noteInclude,
+  });
   res.json({ note });
 });
 
-// PUT /api/appointments/12/note   body: { symptoms, diagnosis, advice }
-// Writes the note, or replaces it if one exists. Only the visit's own doctor, and only after the visit.
+// PUT /api/appointments/12/note
+//   body: { symptoms, diagnosis, advice, items: [{ medicine, dose, frequency, durationDays, instructions }] }
+// Writes the note and its medicines, or replaces them if they exist. Only the visit's own doctor, and only after the visit.
 // PUT (not POST) because sending the same note twice leaves the same result: one note.
 router.put('/:id/note', requireRole('DOCTOR'), async (req, res) => {
   const appointment = await findAppointmentForNote(req, res);
@@ -191,11 +196,27 @@ router.put('/:id/note', requireRole('DOCTOR'), async (req, res) => {
     return res.status(400).json({ error: 'Validation failed', details: errors });
   }
 
-  // Create the note if there is none, otherwise update it: one call for both
-  const note = await prisma.visitNote.upsert({
-    where: { appointmentId: appointment.id },
-    create: { appointmentId: appointment.id, ...data },
-    update: data,
+  // One transaction: the note and its medicine list are saved together, or not at all.
+  // The callback gets "tx", a Prisma client whose queries all belong to this transaction.
+  const note = await prisma.$transaction(async (tx) => {
+    // Create the note if there is none, otherwise update it. This also LOCKS the note's row
+    // until the transaction ends, so two saves of the same note wait for each other
+    // instead of mixing their medicine lists.
+    const saved = await tx.visitNote.upsert({
+      where: { appointmentId: appointment.id },
+      create: { appointmentId: appointment.id, ...data.note },
+      update: data.note,
+    });
+
+    // The list is replaced as a whole: simpler and safer than working out which lines changed
+    await tx.prescriptionItem.deleteMany({ where: { visitNoteId: saved.id } });
+    if (data.items.length > 0) {
+      await tx.prescriptionItem.createMany({
+        data: data.items.map((item) => ({ visitNoteId: saved.id, ...item })),
+      });
+    }
+
+    return tx.visitNote.findUnique({ where: { id: saved.id }, include: noteInclude });
   });
   res.json({ note });
 });

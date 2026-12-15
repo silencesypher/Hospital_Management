@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
+import { noteInclude } from '../lib/noteInclude.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { validatePatient } from '../validators/patient.validator.js';
@@ -72,7 +73,7 @@ router.get('/:patientNo/appointments', requireRole('ADMIN', 'RECEPTIONIST', 'DOC
     include: {
       doctor: { select: { id: true, name: true } },
       // No "visitNote" key at all for others: not even whether a note exists
-      ...(canReadNotes && { visitNote: true }),
+      ...(canReadNotes && { visitNote: { include: noteInclude } }),
     },
     orderBy: [{ scheduledAt: 'desc' }, { id: 'desc' }],
     take: 100, // plenty for one patient; paging can come later if ever needed
