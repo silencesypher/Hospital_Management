@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router';
 import { apiRequest } from '../lib/api.js';
-import { addDays, dayRange, isValidDay, todayLocal } from '../lib/dates.js';
-import { formatDayLong, formatEnum, formatTime } from '../lib/format.js';
+import { addDays, dayOf, dayRange, isValidDay, todayLocal } from '../lib/dates.js';
+import { formatDate, formatDayLong, formatEnum, formatTime } from '../lib/format.js';
+import { canBookAppointments } from '../lib/permissions.js';
+import BookAppointmentForm from '../components/appointments/BookAppointmentForm.jsx';
 
 const statusStyles = {
   SCHEDULED: 'bg-blue-50 text-blue-700',
@@ -17,6 +19,7 @@ const navButtonClass =
 export default function AppointmentsPage() {
   const { user } = useOutletContext();
   const isDoctor = user.role === 'DOCTOR';
+  const canBook = canBookAppointments(user);
 
   // The chosen day and doctor live in the URL (?date=2026-12-20&doctor=5), so a reload,
   // a bookmark or a shared link opens the same view
@@ -28,6 +31,10 @@ export default function AppointmentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [doctors, setDoctors] = useState([]);
+  const [showForm, setShowForm] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  // Changing this number makes the list load again (used after booking)
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Changes some URL values and keeps the rest; an empty value removes it from the URL
   function updateParams(changes) {
@@ -73,19 +80,61 @@ export default function AppointmentsPage() {
     return () => {
       ignore = true;
     };
-  }, [day, doctorFilter]);
+  }, [day, doctorFilter, reloadKey]);
+
+  function handleBooked(appointment) {
+    setShowForm(false);
+    setSuccessMessage(
+      `Booked ${appointment.patient.firstName} ${appointment.patient.lastName} with ${appointment.doctor.name} ` +
+        `on ${formatDate(appointment.scheduledAt)} at ${formatTime(appointment.scheduledAt)}.`,
+    );
+    // Jump to the booked day, so the new appointment is on screen.
+    // Keep the doctor filter only if it is the same doctor, otherwise it would hide the booking.
+    const sameDoctor = doctorFilter === String(appointment.doctor.id);
+    updateParams({ date: dayOf(appointment.scheduledAt), doctor: sameDoctor ? doctorFilter : '' });
+    setReloadKey((key) => key + 1); // reload even if we were already on that day
+  }
 
   const isToday = day === todayLocal();
   const activeCount = appointments.filter((a) => a.status !== 'CANCELLED').length;
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-xl font-semibold text-slate-800">Appointments</h2>
-        <p className="text-sm text-slate-500">
-          {isDoctor ? 'Your appointments for the day.' : 'All appointments for the day.'}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold text-slate-800">Appointments</h2>
+          <p className="text-sm text-slate-500">
+            {isDoctor ? 'Your appointments for the day.' : 'All appointments for the day.'}
+          </p>
+        </div>
+        {canBook && !showForm && (
+          <button
+            type="button"
+            onClick={() => {
+              setShowForm(true);
+              setSuccessMessage('');
+            }}
+            className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-medium text-white hover:bg-teal-700"
+          >
+            + Book appointment
+          </button>
+        )}
       </div>
+
+      {showForm && (
+        <BookAppointmentForm
+          initialDay={day}
+          initialDoctorId={doctorFilter}
+          onBooked={handleBooked}
+          onCancel={() => setShowForm(false)}
+        />
+      )}
+
+      {successMessage && (
+        <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
+          {successMessage}
+        </p>
+      )}
 
       {/* Day navigation and filter */}
       <div className="flex flex-wrap items-center gap-2">

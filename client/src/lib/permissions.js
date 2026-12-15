@@ -10,3 +10,8 @@ export function canManagePatients(user) {
 export function canManageDoctors(user) {
   return user.role === 'ADMIN';
 }
+
+// Booking appointments: the front desk and admins (same as the appointments API)
+export function canBookAppointments(user) {
+  return ['ADMIN', 'RECEPTIONIST'].includes(user.role);
+}

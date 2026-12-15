@@ -40,3 +40,31 @@ export function dayRange(day) {
     to: startOfDay(addDays(day, 1)).toISOString(),
   };
 }
+
+// ISO time from the API -> the local day it falls on: "2026-12-20T04:30:00Z" -> "2026-12-20" (India)
+export function dayOf(isoString) {
+  return toDayString(new Date(isoString));
+}
+
+// A day plus a clock time, both local -> Date. ("2026-12-20", "10:00") -> 10 am local time
+export function localDateTime(day, time) {
+  const [hours, minutes] = time.split(':').map(Number);
+  const date = startOfDay(day);
+  date.setHours(hours, minutes, 0, 0);
+  return date;
+}
+
+// Clinic opening hours, in 15-minute slots: ["09:00", "09:15", ... "17:45"]
+export const OPENING_HOUR = 9;
+export const CLOSING_HOUR = 18;
+export const SLOT_MINUTES = 15; // must match the server (appointment.validator.js)
+
+export function daySlots() {
+  const slots = [];
+  for (let minutes = OPENING_HOUR * 60; minutes < CLOSING_HOUR * 60; minutes += SLOT_MINUTES) {
+    const hh = String(Math.floor(minutes / 60)).padStart(2, '0');
+    const mm = String(minutes % 60).padStart(2, '0');
+    slots.push(`${hh}:${mm}`);
+  }
+  return slots;
+}
