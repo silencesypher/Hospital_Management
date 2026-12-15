@@ -41,6 +41,16 @@ export function formatAge(dateOfBirth) {
   return months < 12 ? `${months} mo` : `${Math.floor(months / 12)} y`;
 }
 
+// 1500 -> "₹1,500" (Indian digit grouping: 150000 -> "₹1,50,000"); 0 -> "Free"
+const rupees = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0,
+});
+export function formatFee(amount) {
+  return amount === 0 ? 'Free' : rupees.format(amount);
+}
+
 // The roles a user can have (same list as the Role enum in server/prisma/schema.prisma)
 export const ROLES = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'LAB_STAFF', 'PHARMACIST'];
 

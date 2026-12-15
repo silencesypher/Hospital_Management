@@ -5,6 +5,7 @@ import { NavLink } from 'react-router';
 const navItems = [
   { label: 'Dashboard', to: '/' },
   { label: 'Patients', to: '/patients' },
+  { label: 'Doctors', to: '/doctors' },
   { label: 'Users', to: '/users', roles: ['ADMIN'] },
 ];
 

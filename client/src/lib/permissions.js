@@ -5,3 +5,8 @@
 export function canManagePatients(user) {
   return ['ADMIN', 'RECEPTIONIST'].includes(user.role);
 }
+
+// Setting up doctor profiles (specialization, fee): admins only (same as the doctors API)
+export function canManageDoctors(user) {
+  return user.role === 'ADMIN';
+}
