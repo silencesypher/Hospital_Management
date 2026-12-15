@@ -4,6 +4,7 @@ import { NavLink } from 'react-router';
 // New pages are added here as we build them.
 const navItems = [
   { label: 'Dashboard', to: '/' },
+  { label: 'Patients', to: '/patients' },
   { label: 'Users', to: '/users', roles: ['ADMIN'] },
 ];
 

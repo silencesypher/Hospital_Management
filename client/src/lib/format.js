@@ -1,10 +1,14 @@
 // Small helpers for showing data nicely on screen
 
-// "RECEPTIONIST" -> "Receptionist", "LAB_STAFF" -> "Lab staff"
-export function formatRole(role) {
-  const text = role.replace('_', ' ').toLowerCase();
+// Turns database enum values into readable text:
+// "RECEPTIONIST" -> "Receptionist", "LAB_STAFF" -> "Lab staff", "FEMALE" -> "Female"
+export function formatEnum(value) {
+  const text = value.replaceAll('_', ' ').toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+// Kept as its own name because many files already use it
+export const formatRole = formatEnum;
 
 // "2026-12-15T10:34:31.339Z" -> "15 Dec 2026" (in the user's own locale)
 export function formatDate(isoString) {
@@ -13,6 +17,17 @@ export function formatDate(isoString) {
     month: 'short',
     year: 'numeric',
   });
+}
+
+// Age from a birth date like "1990-04-12T00:00:00.000Z" -> "36 y"; babies -> "8 mo"
+export function formatAge(dateOfBirth) {
+  const birth = new Date(dateOfBirth);
+  const today = new Date();
+  // Birth dates are stored as midnight UTC, so read their parts in UTC
+  let months =
+    (today.getFullYear() - birth.getUTCFullYear()) * 12 + (today.getMonth() - birth.getUTCMonth());
+  if (today.getDate() < birth.getUTCDate()) months -= 1; // birthday not reached this month yet
+  return months < 12 ? `${months} mo` : `${Math.floor(months / 12)} y`;
 }
 
 // The roles a user can have (same list as the Role enum in server/prisma/schema.prisma)
