@@ -34,6 +34,9 @@ model User {
   // This line is Prisma-only: the database link lives in DoctorProfile.userId
   doctorProfile DoctorProfile?
 
+  // Appointments where this user is the doctor (empty for other roles). Prisma-only.
+  appointments Appointment[]
+
   @@map("users") // table name in the database
 }
 
@@ -63,6 +66,8 @@ model Patient {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  appointments Appointment[] // one patient -> many appointments. Prisma-only.
+
   @@map("patients")
 }
 
@@ -84,4 +89,37 @@ model DoctorProfile {
   updatedAt DateTime @updatedAt
 
   @@map("doctor_profiles")
+}
+
+enum AppointmentStatus {
+  SCHEDULED // booked, not happened yet
+  COMPLETED // the patient was seen
+  CANCELLED // called off; the time slot becomes free again
+}
+
+// A patient's visit to a doctor at a set time
+model Appointment {
+  id Int @id @default(autoincrement())
+
+  // Many appointments -> one patient
+  patientId Int
+  patient   Patient @relation(fields: [patientId], references: [id])
+
+  // Many appointments -> one doctor (a user with the DOCTOR role; the API checks the role)
+  doctorId Int
+  doctor   User @relation(fields: [doctorId], references: [id])
+
+  // When the visit starts, stored in UTC like every DateTime
+  scheduledAt DateTime
+  status      AppointmentStatus @default(SCHEDULED)
+  reason      String? // e.g. "Fever for 3 days"
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Speeds up "all appointments of this patient" and "this doctor's day".
+  // (The no-double-booking rule is added by hand in the migration SQL.)
+  @@index([patientId])
+  @@index([doctorId, scheduledAt])
+  @@map("appointments")
 }
