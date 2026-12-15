@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma.js';
-import { verifyPassword } from '../lib/password.js';
+import { hashPassword, verifyPassword } from '../lib/password.js';
 import { signToken } from '../lib/token.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { validateChangePassword } from '../validators/auth.validator.js';
 
 const router = Router();
 
@@ -43,6 +44,35 @@ router.post('/login', async (req, res) => {
 // requireAuth runs first; this handler only runs if the token is valid
 router.get('/me', requireAuth, (req, res) => {
   res.json({ user: req.user });
+});
+
+// PATCH /api/auth/password  (protected) -> change my own password
+// Body: { "currentPassword": "...", "newPassword": "..." }
+router.patch('/password', requireAuth, async (req, res) => {
+  const { errors, data } = validateChangePassword(req.body);
+  if (errors) {
+    return res.status(400).json({ error: 'Validation failed', details: errors });
+  }
+
+  // req.user has no password hash (requireAuth doesn't load it), so fetch it here
+  const user = await prisma.user.findUnique({
+    where: { id: req.user.id },
+    select: { password: true },
+  });
+
+  // Ask for the current password, so someone using an unlocked computer
+  // or a stolen token can't take over the account
+  if (!(await verifyPassword(data.currentPassword, user.password))) {
+    // 400, not 401: the user IS logged in, they just typed the wrong password
+    return res.status(400).json({ error: 'Current password is incorrect' });
+  }
+
+  await prisma.user.update({
+    where: { id: req.user.id },
+    data: { password: await hashPassword(data.newPassword) },
+  });
+
+  res.json({ message: 'Password changed successfully' });
 });
 
 export default router;
