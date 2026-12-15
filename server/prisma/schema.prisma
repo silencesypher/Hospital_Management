@@ -1,5 +1,5 @@
 // Prisma schema: describes our database and how to generate the Prisma Client.
-// Tables (called "models" in Prisma) will be added in later steps.
+// Each "model" below becomes a table in the database.
 
 generator client {
   provider = "prisma-client-js"
@@ -8,4 +8,27 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// The roles a staff member can have in the hospital
+enum Role {
+  ADMIN
+  DOCTOR
+  RECEPTIONIST
+  LAB_STAFF
+  PHARMACIST
+}
+
+// Staff members who can log in to the system
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String // will store a hashed password, never plain text
+  role      Role     @default(RECEPTIONIST)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users") // table name in the database
 }
